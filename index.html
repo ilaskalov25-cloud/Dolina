@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8"><title>DOLINA v1.15</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><title>DOLINA v1.15</title>
 <style>
 body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-serif;user-select:none;touch-action:none;-webkit-user-select:none}
 #crosshair{position:absolute;top:50%;left:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:10}
@@ -724,10 +724,12 @@ const bInv=document.getElementById('tb-inv'),bMap=document.getElementById('tb-ma
 if(bInv){bInv.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('inv');});bInv.onclick=()=>openModal('inv');}
 if(bMap){bMap.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('map');});bMap.onclick=()=>openModal('map');}
 if(bPau){bPau.addEventListener('touchstart',(e)=>{e.preventDefault();showScreen('scr-pause');});bPau.onclick=()=>showScreen('scr-pause');}
+if(touchMode&&controls.disconnect)controls.disconnect();
 let lookTouchId=null,lastLookX=0,lastLookY=0;
 renderer.domElement.addEventListener('touchstart',(e)=>{if(!inGame||isAnyUI()||consoleOpen)return;for(const t of e.changedTouches)if(lookTouchId===null){lookTouchId=t.identifier;lastLookX=t.clientX;lastLookY=t.clientY;break;}},{passive:false});
-renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const dx=t.clientX-lastLookX,dy=t.clientY-lastLookY;lastLookX=t.clientX;lastLookY=t.clientY;const cdx=Math.max(-28,Math.min(28,dx)),cdy=Math.max(-28,Math.min(28,dy));camera.rotation.order='YXZ';camera.rotation.y-=cdx*0.0009*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-cdy*0.0009*mouseSens));}},{passive:false});
-const endLook=(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;};renderer.domElement.addEventListener('touchend',endLook);renderer.domElement.addEventListener('touchcancel',endLook);
+renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const nx=Math.max(-0.08,Math.min(0.08,(t.clientX-lastLookX)/window.innerWidth));const ny=Math.max(-0.08,Math.min(0.08,(t.clientY-lastLookY)/window.innerHeight));lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=nx*2.6*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-ny*2.1*mouseSens));}},{passive:false});
+const endLook=(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;};
+renderer.domElement.addEventListener('touchend',endLook);renderer.domElement.addEventListener('touchcancel',endLook);
 if((controls.isLocked||touchMode)&&!consoleOpen&&!isAnyUI()){
 const fl=flInfo.body,spd=5.6*(noclipMode?2.5:(flyMode?1.8:(fl!==0?0.65:1.0)))*dt;_fwd.set(0,0,0);camera.getWorldDirection(_fwd);_fwd.y=0;_fwd.normalize();
 _rgt.crossVectors(_fwd,camera.up).normalize();_mv.set(0,0,0);
