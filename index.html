@@ -689,7 +689,7 @@ if(flInfo.body!==0&&!wasInWater&&!noclipMode)playSound('splash');wasInWater=flIn
 wTimer+=dt;if(wTimer>=0.25){wTimer=0;stepFluids(18);}lTimer+=dt;if(lTimer>=0.85){lTimer=0;stepFluids(19);}
 if(dirtyChunks.size>0){let b=0;for(const k of dirtyChunks){const p=k.split(',');buildChunk(Number(p.at(0)),Number(p.at(1)));dirtyChunks.delete(k);if(++b>=2)break;}}
 const optTouchEl=document.getElementById('opt-touch');
-if(optTouchEl){optTouchEl.checked=touchMode;optTouchEl.onchange=(e)=>{touchMode=e.target.checked;setGameHUDVisible(inGame);};}
+if(optTouchEl){optTouchEl.checked=touchMode;controls.enabled=!touchMode;optTouchEl.onchange=(e)=>{touchMode=e.target.checked;controls.enabled=!touchMode;setGameHUDVisible(inGame);};}
 function performHitAction(btn){
 if(!inGame||consoleOpen||isAnyUI())return;
 const hit=raycastVoxel(infDist?180.0:6.0);swingProg=1.0;if(!hit)return;
@@ -726,8 +726,8 @@ if(bMap){bMap.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('
 if(bPau){bPau.addEventListener('touchstart',(e)=>{e.preventDefault();showScreen('scr-pause');});bPau.onclick=()=>showScreen('scr-pause');}
 let lookTouchId=null,lastLookX=0,lastLookY=0;
 renderer.domElement.addEventListener('touchstart',(e)=>{if(!inGame||isAnyUI()||consoleOpen)return;for(const t of e.changedTouches)if(lookTouchId===null){lookTouchId=t.identifier;lastLookX=t.clientX;lastLookY=t.clientY;break;}},{passive:false});
-renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const dx=t.clientX-lastLookX,dy=t.clientY-lastLookY;lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*0.0045*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-dy*0.0045*mouseSens));}},{passive:false});
-renderer.domElement.addEventListener('touchend',(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;});
+renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const dx=t.clientX-lastLookX,dy=t.clientY-lastLookY;lastLookX=t.clientX;lastLookY=t.clientY;if(Math.abs(dx)<120&&Math.abs(dy)<120){camera.rotation.order='YXZ';camera.rotation.y-=dx*0.0018*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-dy*0.0018*mouseSens));}}},{passive:false});
+const endLook=(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;};renderer.domElement.addEventListener('touchend',endLook);renderer.domElement.addEventListener('touchcancel',endLook);
 if((controls.isLocked||touchMode)&&!consoleOpen&&!isAnyUI()){
 const fl=flInfo.body,spd=5.6*(noclipMode?2.5:(flyMode?1.8:(fl!==0?0.65:1.0)))*dt;_fwd.set(0,0,0);camera.getWorldDirection(_fwd);_fwd.y=0;_fwd.normalize();
 _rgt.crossVectors(_fwd,camera.up).normalize();_mv.set(0,0,0);
