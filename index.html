@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8"><title>DOLINA v1.14</title>
+<meta charset="UTF-8"><title>DOLINA v1.15</title>
 <style>
-body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-serif;user-select:none}
+body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-serif;user-select:none;touch-action:none;-webkit-user-select:none}
 #crosshair{position:absolute;top:50%;left:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;z-index:10}
 #crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 2px #000}
 #crosshair::before{top:8px;left:0;width:18px;height:2px}#crosshair::after{top:0;left:8px;width:2px;height:18px}
@@ -66,6 +66,14 @@ body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-ser
 .sm-btn.play{background:#2E7D32;border-color:#66BB6A}.sm-btn.del{background:#922b21;border-color:#e57373}
 .mc-input{width:100%;box-sizing:border-box;padding:9px 12px;background:#161920;border:2px solid #6e6253;border-radius:6px;color:#fff;font-size:15px;margin-top:5px;outline:none}
 .mc-input:focus{border-color:#66BB6A}
+#touch-ui{display:none;position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:12}
+.t-btn{pointer-events:auto;background:rgba(30,28,26,.48);border:2px solid rgba(255,255,255,.45);border-radius:10px;color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.t-btn:active,.t-btn.pressed{background:rgba(255,255,255,.35);border-color:#fff}
+#t-dpad{position:absolute;bottom:78px;left:18px;width:138px;height:138px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:3px}
+#t-actions{position:absolute;bottom:78px;right:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.t-act{width:64px;height:48px;font-size:13px;border-radius:12px}
+#t-top-btns{position:absolute;top:15px;right:15px;display:flex;gap:8px}
+.t-sm{width:42px;height:42px;font-size:15px}
 </style>
 </head>
 <body>
@@ -73,6 +81,25 @@ body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-ser
 <div id="minimap-box"><canvas id="minimap-canvas" width="140" height="140"></canvas></div>
 <div id="save-toast">Мир сохранён</div>
 <div id="top-info">Время: <span id="time-display">12:00</span><br>Координаты: <span id="pos-display">0, 0, 0</span><br>Режим: <span id="mode-display">Креатив</span></div>
+<div id="touch-ui">
+<div id="t-top-btns">
+<div class="t-btn t-sm" id="tb-inv">E</div>
+<div class="t-btn t-sm" id="tb-map">M</div>
+<div class="t-btn t-sm" id="tb-pause">||</div>
+</div>
+<div id="t-dpad">
+<div></div><div class="t-btn" id="tb-up">&#9650;</div><div></div>
+<div class="t-btn" id="tb-left">&#9664;</div><div></div><div class="t-btn" id="tb-right">&#9654;</div>
+<div></div><div class="t-btn" id="tb-down">&#9660;</div><div></div>
+</div>
+<div id="t-actions">
+<div class="t-btn t-act" id="tb-jump" style="background:rgba(46,125,50,.6)">Прыжок</div>
+<div style="display:flex;gap:8px">
+<div class="t-btn t-act" id="tb-break" style="background:rgba(183,28,28,.6)">Ломать</div>
+<div class="t-btn t-act" id="tb-place" style="background:rgba(21,101,192,.6)">Ставить</div>
+</div>
+</div>
+</div>
 <div id="hud"></div>
 <div id="inv-tip"></div><img id="drag-icon">
 <div id="map-overlay"><canvas id="fullmap-canvas"></canvas><div id="map-footer"><span id="map-cursor-pos">Курсор: X: 0, Z: 0</span><span style="color:#aaa;font-size:13px">ЛКМ — двигать | Колесо — зум | M / Esc — закрыть</span><button id="btn-map-close">Закрыть</button></div></div>
@@ -107,7 +134,7 @@ body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-ser
 <div id="console-box"><div id="console-output"></div><input type="text" id="console-input"/></div>
 
 <div id="scr-main" class="screen-overlay">
-<div id="game-title">DOLINA</div><div id="game-version">v1.14</div>
+<div id="game-title">DOLINA</div><div id="game-version">v1.15</div>
 <button class="mc-btn green" id="btn-menu-single">Одиночная игра</button>
 <button class="mc-btn" id="btn-menu-settings">Настройки</button>
 <button class="mc-btn" id="btn-menu-credits">Об игре</button>
@@ -136,12 +163,12 @@ body{margin:0;overflow:hidden;background:#87CEEB;font-family:'Segoe UI',sans-ser
 <div class="set-row"><span>Чувствительность: <b id="val-sens">1.0</b></span><input type="range" id="opt-sens" min="0.2" max="2.5" step="0.1" value="1.0"></div>
 <div class="set-row"><span>FOV (Обзор): <b id="val-fov">75°</b></span><input type="range" id="opt-fov" min="60" max="110" value="75"></div>
 <div class="set-row"><span>Прогрузка чанков: <b id="val-dist">4</b></span><input type="range" id="opt-dist" min="2" max="8" value="4"></div>
-<div class="set-row"><span>Облака и туман:</span><input type="checkbox" id="opt-gfx" checked></div>
+<div class="set-row"><span>Облака и туман:</span><input type="checkbox" id="opt-gfx" checked></div><div class="set-row"><span>Сенсорное управление:</span><input type="checkbox" id="opt-touch"></div>
 <div style="text-align:center;margin-top:16px"><button class="mc-btn" id="btn-settings-back" style="width:200px">Готово</button></div>
 </div></div>
 
 <div id="scr-credits" class="screen-overlay" style="display:none"><div class="panel-card" style="width:460px;text-align:center">
-<h2 style="margin:0 0 10px">DOLINA v1.14</h2>
+<h2 style="margin:0 0 10px">DOLINA v1.15</h2>
 <p style="color:#ddd;line-height:1.6;font-size:15px">Спасибо команде <b>Google</b> за такую прекрасную нейронку, с помощью которой эта воксельная песочница прошла путь от первых кубов до полноценного мира!</p>
 <p style="color:#9e9e9e;font-size:13px">Three.js • Web Audio API • IndexedDB • 2026</p>
 <button class="mc-btn" id="btn-credits-back" style="width:200px;margin-top:12px">Назад в меню</button>
@@ -254,7 +281,7 @@ function setBlockRaw(x,y,z,id,lvl=0){if(y<MIN_Y||y>MAX_Y)return;const ch=getChun
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0x87CEEB,30,85);
 const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.05,280);scene.add(camera);
-const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(window.innerWidth,window.innerHeight);const isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0;renderer.setPixelRatio(Math.min(window.devicePixelRatio,isTouchDevice?1.35:2));document.body.appendChild(renderer.domElement);
 const skyGroup=new THREE.Group();scene.add(skyGroup);
 const sunMesh=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({color:0xFFF59D,fog:false,side:THREE.DoubleSide})),sunCore=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshBasicMaterial({color:0xFFFFFF,fog:false,side:THREE.DoubleSide}));sunCore.position.z=0.1;sunMesh.add(sunCore);skyGroup.add(sunMesh);
 const moonMesh=new THREE.Mesh(new THREE.PlaneGeometry(11,11),new THREE.MeshBasicMaterial({color:0xE3F2FD,fog:false,side:THREE.DoubleSide})),moonCrater=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:0xB0BEC5,fog:false,side:THREE.DoubleSide}));moonCrater.position.set(2,1.5,0.1);moonMesh.add(moonCrater);skyGroup.add(moonMesh);
@@ -485,7 +512,7 @@ function setHeldItem(id){heldItem=id;if(id){dragEl.src=getItemIcon(id);dragEl.st
 function attachTip(el,getId){el.onmouseenter=(e)=>{const id=getId();if(id&&invOpen){tipEl.textContent=blockNames[id]||'Блок';tipEl.style.display='block';tipEl.style.left=(e.clientX+14)+'px';tipEl.style.top=(e.clientY+14)+'px';}};el.onmousemove=(e)=>{if(tipEl.style.display==='block'){tipEl.style.left=(e.clientX+14)+'px';tipEl.style.top=(e.clientY+14)+'px';}};el.onmouseleave=()=>{tipEl.style.display='none';};}
 document.addEventListener('mousemove',(e)=>{if(heldItem){dragEl.style.left=e.clientX+'px';dragEl.style.top=e.clientY+'px';}});
 
-function renderHUD(){hudEl.innerHTML='';invHbRow.innerHTML='';for(let i=0;i<9;i++){const id=hotbar[i],act=(i===selectedSlot?' active':'');const d=document.createElement('div');d.className='slot'+act;d.innerHTML=`<span class="slot-key">${i+1}</span>`+(id?`<img class="slot-icon" src="${getItemIcon(id)}">`:'');hudEl.appendChild(d);const d2=d.cloneNode(true);d2.onclick=()=>{if(heldItem){const prev=hotbar[i];hotbar[i]=heldItem;setHeldItem(prev);}else if(hotbar[i]){setHeldItem(hotbar[i]);hotbar[i]=0;}selectedSlot=i;renderHUD();};d2.oncontextmenu=(e)=>{e.preventDefault();if(heldItem)hotbar[i]=heldItem;else hotbar[i]=0;renderHUD();};attachTip(d2,()=>hotbar[i]);invHbRow.appendChild(d2);}updateHandModel(hotbar[selectedSlot]);}
+function renderHUD(){hudEl.innerHTML='';invHbRow.innerHTML='';for(let i=0;i<9;i++){const id=hotbar[i],act=(i===selectedSlot?' active':'');const d=document.createElement('div');d.className='slot'+act;d.onclick=()=>{selectedSlot=i;renderHUD();};d.innerHTML=`<span class="slot-key">${i+1}</span>`+(id?`<img class="slot-icon" src="${getItemIcon(id)}">`:'');hudEl.appendChild(d);const d2=d.cloneNode(true);d2.onclick=()=>{if(heldItem){const prev=hotbar[i];hotbar[i]=heldItem;setHeldItem(prev);}else if(hotbar[i]){setHeldItem(hotbar[i]);hotbar[i]=0;}selectedSlot=i;renderHUD();};d2.oncontextmenu=(e)=>{e.preventDefault();if(heldItem)hotbar[i]=heldItem;else hotbar[i]=0;renderHUD();};attachTip(d2,()=>hotbar[i]);invHbRow.appendChild(d2);}updateHandModel(hotbar[selectedSlot]);}
 catalogIds.forEach(id=>{const s=document.createElement('div');s.className='cat-slot';s.innerHTML=`<img class="slot-icon" src="${getItemIcon(id)}">`;s.onclick=()=>{setHeldItem(heldItem===id?0:id);};attachTip(s,()=>id);invCat.appendChild(s);});
 invOverlay.onclick=(e)=>{if(e.target===invOverlay&&heldItem)setHeldItem(0);};renderHUD();
 
@@ -505,17 +532,17 @@ function renderFullmap(){if(!mapOpen)return;fullCvs.width=fullCvs.clientWidth;fu
 const controls=new PointerLockControls(camera,document.body),consoleBox=document.getElementById('console-box'),consoleOut=document.getElementById('console-output'),consoleInput=document.getElementById('console-input');
 let consoleOpen=false,flyMode=false,noclipMode=false,infDist=false,velocityY=0,canJump=false,lastPcx=99999,lastPcz=99999;
 
-function setGameHUDVisible(v){['crosshair','minimap-box','top-info','hud'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=v?(id==='hud'?'flex':'block'):'none';});}
+let touchMode=('ontouchstart' in window)||navigator.maxTouchPoints>0;function setGameHUDVisible(v){['crosshair','minimap-box','top-info','hud'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=v?(id==='hud'?'flex':'block'):'none';});const tui=document.getElementById('touch-ui');if(tui)tui.style.display=(v&&touchMode)?'block':'none';}
 setGameHUDVisible(false);
 const screens=['scr-main','scr-worlds','scr-create','scr-settings','scr-credits','scr-pause'];
 function showScreen(id){screens.forEach(s=>{const el=document.getElementById(s);if(el)el.style.display=(s===id?'flex':'none');});}
-function closeAllUI(relock=true){invOpen=false;mapOpen=false;craftOpen=false;furnOpen=false;setHeldItem(0);tipEl.style.display='none';invOverlay.style.display='none';mapOverlay.style.display='none';craftOverlay.style.display='none';furnOverlay.style.display='none';if(mapReturnScreen){const r=mapReturnScreen;mapReturnScreen=null;previewPos=null;showScreen(r);return;}if(relock&&inGame)controls.lock();}
+function closeAllUI(relock=true){invOpen=false;mapOpen=false;craftOpen=false;furnOpen=false;setHeldItem(0);tipEl.style.display='none';invOverlay.style.display='none';mapOverlay.style.display='none';craftOverlay.style.display='none';furnOverlay.style.display='none';if(mapReturnScreen){const r=mapReturnScreen;mapReturnScreen=null;previewPos=null;showScreen(r);return;}if(relock&&inGame&&!touchMode)controls.lock();}
 function openModal(type){closeAllUI(false);if(inGame){ignoreNextUnlock=true;controls.unlock();}showScreen('');if(type==='inv'){invOpen=true;invOverlay.style.display='flex';renderHUD();}else if(type==='map'){mapOpen=true;mapOverlay.style.display='flex';mapCamX=previewPos?previewPos[0]:camera.position.x;mapCamZ=previewPos?previewPos[1]:camera.position.z;renderFullmap();}else if(type==='craft'){craftOpen=true;craftOverlay.style.display='flex';}else if(type==='furn'){furnOpen=true;furnOverlay.style.display='flex';}}
 
 function clearWorldRuntime(){for(const m of chunkMeshes.values()){if(m.solid){scene.remove(m.solid);m.solid.geometry.dispose();}if(m.torch){scene.remove(m.torch);m.torch.geometry.dispose();}if(m.fluid){scene.remove(m.fluid);m.fluid.geometry.dispose();}}chunkMeshes.clear();worldChunks.clear();dirtyChunks.clear();activeFluids.clear();mapTileCache.clear();exploredChunks.clear();lastPcx=99999;}
 function resetPlayerPosition(){for(let r=0;r<120;r+=4)for(let dx=-r;dx<=r;dx+=4)for(let dz=-r;dz<=r;dz+=4){const wx=8+dx,wz=8+dz;getChunk(Math.floor(wx/16),Math.floor(wz/16));for(let y=MAX_Y;y>=1;y--){const b=getBlock(wx,y,wz);if(isSolid(b)&&getBlock(wx,y+1,wz)===0&&getBlock(wx,y+2,wz)===0){camera.position.set(wx+0.5,y+2.8,wz+0.5);return;}}}camera.position.set(8.5,16,8.5);}
 function loadWorldIntoMemory(meta){clearWorldRuntime();worldSeed=meta.seed;dayTime=meta.dayTime??12.0;if(meta.modChunks)for(const [k,v] of Object.entries(meta.modChunks)){const [cx,cz]=k.split(',').map(Number);const ch=getChunk(cx,cz);ch.blocks.set(v.blocks);ch.fluid.set(v.fluid);ch.mod=true;}if(meta.explored)for(const k of meta.explored){exploredChunks.add(k);const [cx,cz]=k.split(',').map(Number);getChunk(cx,cz);updateMapTile(cx,cz);}}
-async function startWorldSession(meta){initAudio();currentWorldMeta=meta;playTimeSec=meta.playTime||0;loadWorldIntoMemory(meta);hotbar.fill(0);if(meta.hotbar)meta.hotbar.forEach((v,i)=>{if(i<9)hotbar[i]=v;});selectedSlot=meta.selectedSlot||0;renderHUD();if(meta.pos)camera.position.set(meta.pos[0],meta.pos[1],meta.pos[2]);else resetPlayerPosition();if(meta.rot)camera.rotation.set(meta.rot[0],meta.rot[1],meta.rot[2]);else camera.rotation.set(0,0,0);velocityY=0;inGame=true;setGameHUDVisible(true);showScreen('');updateChunksAroundPlayer(true);revealAroundPlayer();controls.lock();}
+async function startWorldSession(meta){initAudio();currentWorldMeta=meta;playTimeSec=meta.playTime||0;loadWorldIntoMemory(meta);hotbar.fill(0);if(meta.hotbar)meta.hotbar.forEach((v,i)=>{if(i<9)hotbar[i]=v;});selectedSlot=meta.selectedSlot||0;renderHUD();if(meta.pos)camera.position.set(meta.pos[0],meta.pos[1],meta.pos[2]);else resetPlayerPosition();if(meta.rot)camera.rotation.set(meta.rot[0],meta.rot[1],meta.rot[2]);else camera.rotation.set(0,0,0);velocityY=0;inGame=true;setGameHUDVisible(true);showScreen('');updateChunksAroundPlayer(true);revealAroundPlayer();if(!touchMode)controls.lock();}
 
 async function renderWorldsList(){
 const listEl=document.getElementById('worlds-list'),worlds=await dbGetAll();
@@ -544,7 +571,7 @@ document.getElementById('btn-open-create').onclick=()=>{document.getElementById(
 document.getElementById('btn-create-back').onclick=()=>showScreen('scr-worlds');
 document.getElementById('btn-create-start').onclick=async()=>{const name=(document.getElementById('inp-world-name').value||'Новый мир').trim(),seed=strToSeed(document.getElementById('inp-world-seed').value);const meta={id:'w_'+Date.now(),name,seed,mode:'creative',playTime:0,updatedAt:Date.now(),dayTime:12.0,hotbar:new Array(9).fill(0),selectedSlot:0,explored:[],modChunks:{}};await dbPut(meta);await startWorldSession(meta);};
 document.getElementById('btn-settings-back').onclick=()=>showScreen(settingsReturnScreen);
-document.getElementById('btn-pause-resume').onclick=()=>{showScreen('');controls.lock();};
+document.getElementById('btn-pause-resume').onclick=()=>{showScreen('');if(!touchMode)controls.lock();};
 document.getElementById('btn-pause-save').onclick=()=>saveCurrentWorld(false);
 document.getElementById('btn-pause-settings').onclick=()=>{settingsReturnScreen='scr-pause';showScreen('scr-settings');};
 document.getElementById('btn-pause-quit').onclick=async()=>{await saveCurrentWorld(true);inGame=false;setGameHUDVisible(false);currentWorldMeta=null;clearWorldRuntime();camera.position.set(0,30,0);showScreen('scr-main');};
@@ -661,7 +688,47 @@ updateChunksAroundPlayer(false);revealAroundPlayer();renderMinimap();const flInf
 if(flInfo.body!==0&&!wasInWater&&!noclipMode)playSound('splash');wasInWater=flInfo.body!==0;
 wTimer+=dt;if(wTimer>=0.25){wTimer=0;stepFluids(18);}lTimer+=dt;if(lTimer>=0.85){lTimer=0;stepFluids(19);}
 if(dirtyChunks.size>0){let b=0;for(const k of dirtyChunks){const p=k.split(',');buildChunk(Number(p.at(0)),Number(p.at(1)));dirtyChunks.delete(k);if(++b>=2)break;}}
-if(controls.isLocked&&!consoleOpen&&!isAnyUI()){
+const optTouchEl=document.getElementById('opt-touch');
+if(optTouchEl){optTouchEl.checked=touchMode;optTouchEl.onchange=(e)=>{touchMode=e.target.checked;setGameHUDVisible(inGame);};}
+function performHitAction(btn){
+if(!inGame||consoleOpen||isAnyUI())return;
+const hit=raycastVoxel(infDist?180.0:6.0);swingProg=1.0;if(!hit)return;
+if(btn===0){
+playSound('break',hit.id);setBlockRaw(hit.x,hit.y,hit.z,0,0);
+[{tx:hit.x,ty:hit.y+1,tz:hit.z,t:13},{tx:hit.x,ty:hit.y,tz:hit.z+1,t:14},{tx:hit.x,ty:hit.y,tz:hit.z-1,t:15},{tx:hit.x+1,ty:hit.y,tz:hit.z,t:16},{tx:hit.x-1,ty:hit.y,tz:hit.z,t:17}].forEach(c=>{if(getBlock(c.tx,c.ty,c.tz)===c.t)setBlockRaw(c.tx,c.ty,c.tz,0,0);});
+if(isPlant(getBlock(hit.x,hit.y+1,hit.z)))setBlockRaw(hit.x,hit.y+1,hit.z,0,0);
+scheduleNeighborsFluid(hit.x,hit.y,hit.z);updateLightsArea(hit.x,hit.z,16);markLightRadiusDirty(hit.x,hit.z);
+const cx0=Math.floor(hit.x/16),cz0=Math.floor(hit.z/16);buildChunk(cx0,cz0);if(mod16(hit.x)===0)buildChunk(cx0-1,cz0);if(mod16(hit.x)===15)buildChunk(cx0+1,cz0);if(mod16(hit.z)===0)buildChunk(cx0,cz0-1);if(mod16(hit.z)===15)buildChunk(cx0,cz0+1);
+updateMapTile(cx0,cz0);
+}else if(btn===2){
+if(hit.id===52&&!keys.get('ShiftLeft')){openModal('craft');return;}
+if(hit.id===53&&!keys.get('ShiftLeft')){openModal('furn');return;}
+let pid=hotbar[selectedSlot];if(!pid)return;
+const px=hit.x+hit.nx,py=hit.y+hit.ny,pz=hit.z+hit.nz;if(py<MIN_Y||py>MAX_Y)return;
+const cur=getBlock(px,py,pz);if(cur!==0&&!isFluid(cur))return;
+if(isPlant(pid)){const under=getBlock(px,py-1,pz);if(under!==1&&under!==46)return;}
+if(isSolid(pid)&&px+1>camera.position.x-0.3&&px<camera.position.x+0.3&&py+1>camera.position.y-1.62&&py<camera.position.y+0.18&&pz+1>camera.position.z-0.3&&pz<camera.position.z+0.3)return;
+if(pid===13){if(hit.ny===-1||!isSolid(hit.id))return;pid=hit.ny===1?13:(hit.nz===1?14:(hit.nz===-1?15:(hit.nx===1?16:17)));}
+playSound('place',pid);setBlockRaw(px,py,pz,pid,0);
+if(isFluid(pid))scheduleFluid(px,py,pz);else scheduleNeighborsFluid(px,py,pz);
+if(!isFluid(pid)||pid===19){updateLightsArea(px,pz,16);markLightRadiusDirty(px,pz);}
+const cx0=Math.floor(px/16),cz0=Math.floor(pz/16);buildChunk(cx0,cz0);if(mod16(px)===0)buildChunk(cx0-1,cz0);if(mod16(px)===15)buildChunk(cx0+1,cz0);if(mod16(pz)===0)buildChunk(cx0,cz0-1);if(mod16(pz)===15)buildChunk(cx0,cz0+1);
+updateMapTile(cx0,cz0);
+}}
+const bindHold=(id,code)=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('touchstart',(e)=>{e.preventDefault();keys.set(code,true);el.classList.add('pressed');});el.addEventListener('touchend',(e)=>{e.preventDefault();keys.set(code,false);el.classList.remove('pressed');});el.addEventListener('mousedown',()=>keys.set(code,true));el.addEventListener('mouseup',()=>keys.set(code,false));};
+bindHold('tb-up','KeyW');bindHold('tb-down','KeyS');bindHold('tb-left','KeyA');bindHold('tb-right','KeyD');bindHold('tb-jump','Space');
+const bBrk=document.getElementById('tb-break'),bPlc=document.getElementById('tb-place');
+if(bBrk){bBrk.addEventListener('touchstart',(e)=>{e.preventDefault();performHitAction(0);});bBrk.onclick=()=>performHitAction(0);}
+if(bPlc){bPlc.addEventListener('touchstart',(e)=>{e.preventDefault();performHitAction(2);});bPlc.onclick=()=>performHitAction(2);}
+const bInv=document.getElementById('tb-inv'),bMap=document.getElementById('tb-map'),bPau=document.getElementById('tb-pause');
+if(bInv){bInv.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('inv');});bInv.onclick=()=>openModal('inv');}
+if(bMap){bMap.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('map');});bMap.onclick=()=>openModal('map');}
+if(bPau){bPau.addEventListener('touchstart',(e)=>{e.preventDefault();showScreen('scr-pause');});bPau.onclick=()=>showScreen('scr-pause');}
+let lookTouchId=null,lastLookX=0,lastLookY=0;
+renderer.domElement.addEventListener('touchstart',(e)=>{if(!inGame||isAnyUI()||consoleOpen)return;for(const t of e.changedTouches)if(lookTouchId===null){lookTouchId=t.identifier;lastLookX=t.clientX;lastLookY=t.clientY;break;}},{passive:false});
+renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const dx=t.clientX-lastLookX,dy=t.clientY-lastLookY;lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*0.0045*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-dy*0.0045*mouseSens));}},{passive:false});
+renderer.domElement.addEventListener('touchend',(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;});
+if((controls.isLocked||touchMode)&&!consoleOpen&&!isAnyUI()){
 const fl=flInfo.body,spd=5.6*(noclipMode?2.5:(flyMode?1.8:(fl!==0?0.65:1.0)))*dt;_fwd.set(0,0,0);camera.getWorldDirection(_fwd);_fwd.y=0;_fwd.normalize();
 _rgt.crossVectors(_fwd,camera.up).normalize();_mv.set(0,0,0);
 if(keys.get('KeyW'))_mv.add(_fwd);if(keys.get('KeyS'))_mv.sub(_fwd);if(keys.get('KeyD'))_mv.add(_rgt);if(keys.get('KeyA'))_mv.sub(_rgt);
