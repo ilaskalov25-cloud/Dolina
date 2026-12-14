@@ -584,7 +584,7 @@ fullCvs.onmousedown=(e)=>{if(e.button===0){mapDrag=true;mapLastX=e.clientX;mapLa
 fullCvs.onmousemove=(e)=>{const rect=fullCvs.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;if(mapDrag){mapCamX-=(e.clientX-mapLastX)/mapZoom;mapCamZ-=(e.clientY-mapLastY)/mapZoom;mapLastX=e.clientX;mapLastY=e.clientY;renderFullmap();}const wx=Math.floor(mapCamX+(mx-fullCvs.width/2)/mapZoom),wz=Math.floor(mapCamZ+(my-fullCvs.height/2)/mapZoom);mapPosEl.textContent=`Курсор: X: ${wx}, Z: ${wz}`+(exploredChunks.has(cKey(Math.floor(wx/16),Math.floor(wz/16)))?'':' (Туман войны)');};
 fullCvs.onwheel=(e)=>{e.preventDefault();mapZoom=Math.max(0.5,Math.min(16,mapZoom*(e.deltaY<0?1.25:0.8)));renderFullmap();};
 document.getElementById('opt-vol').oninput=(e)=>{masterVol=e.target.value/100;document.getElementById('val-vol').textContent=e.target.value+'%';};
-document.getElementById('opt-sens').oninput=(e)=>{mouseSens=parseFloat(e.target.value);controls.pointerSpeed=mouseSens;document.getElementById('val-sens').textContent=mouseSens.toFixed(1);};
+document.getElementById('opt-sens').oninput=(e)=>{mouseSens=parseFloat(e.target.value);if(!touchMode)controls.pointerSpeed=mouseSens;document.getElementById('val-sens').textContent=mouseSens.toFixed(1);};
 document.getElementById('opt-fov').oninput=(e)=>{camera.fov=parseInt(e.target.value,10);camera.updateProjectionMatrix();document.getElementById('val-fov').textContent=e.target.value+'°';};
 document.getElementById('opt-dist').oninput=(e)=>{renderDist=parseInt(e.target.value,10);document.getElementById('val-dist').textContent=renderDist;lastPcx=99999;};
 document.getElementById('opt-gfx').onchange=(e)=>{gfxFancy=e.target.checked;cloudGroup.visible=gfxFancy;};
@@ -724,10 +724,10 @@ const bInv=document.getElementById('tb-inv'),bMap=document.getElementById('tb-ma
 if(bInv){bInv.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('inv');});bInv.onclick=()=>openModal('inv');}
 if(bMap){bMap.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('map');});bMap.onclick=()=>openModal('map');}
 if(bPau){bPau.addEventListener('touchstart',(e)=>{e.preventDefault();showScreen('scr-pause');});bPau.onclick=()=>showScreen('scr-pause');}
-if(touchMode&&controls.disconnect)controls.disconnect();
+if(touchMode){if(controls.disconnect)controls.disconnect();controls.enabled=false;controls.lock=()=>{};controls.connect=()=>{};}
 let lookTouchId=null,lastLookX=0,lastLookY=0;
 renderer.domElement.addEventListener('touchstart',(e)=>{if(!inGame||isAnyUI()||consoleOpen)return;for(const t of e.changedTouches)if(lookTouchId===null){lookTouchId=t.identifier;lastLookX=t.clientX;lastLookY=t.clientY;break;}},{passive:false});
-renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const nx=Math.max(-0.08,Math.min(0.08,(t.clientX-lastLookX)/window.innerWidth));const ny=Math.max(-0.08,Math.min(0.08,(t.clientY-lastLookY)/window.innerHeight));lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=nx*2.6*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-ny*2.1*mouseSens));}},{passive:false});
+renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const nx=Math.max(-0.08,Math.min(0.08,(t.clientX-lastLookX)/window.innerWidth));const ny=Math.max(-0.08,Math.min(0.08,(t.clientY-lastLookY)/window.innerHeight));lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=nx*0.95*Math.min(1.5,mouseSens);camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-ny*0.75*Math.min(1.5,mouseSens)));}},{passive:false});
 const endLook=(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;};
 renderer.domElement.addEventListener('touchend',endLook);renderer.domElement.addEventListener('touchcancel',endLook);
 if((controls.isLocked||touchMode)&&!consoleOpen&&!isAnyUI()){
