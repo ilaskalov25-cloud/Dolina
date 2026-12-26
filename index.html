@@ -462,17 +462,18 @@ const scheduleFluid=(x,y,z)=>{if(y>=MIN_Y&&y<=MAX_Y&&isFluid(getBlock(x,y,z)))ac
 const scheduleNeighborsFluid=(x,y,z)=>{scheduleFluid(x,y,z);scheduleFluid(x+1,y,z);scheduleFluid(x-1,y,z);scheduleFluid(x,y+1,z);scheduleFluid(x,y-1,z);scheduleFluid(x,y,z+1);scheduleFluid(x,y,z-1);};
 
 function stepFluids(targetType){
-if(!activeFluids.size)return;const toProcess=Array.from(activeFluids.entries());let lightDirty=false,lx=0,lz=0;
+if(!activeFluids.size)return;const toProcess=Array.from(activeFluids.entries());let lightDirty=false,lx=0,lz=0,cnt=0;
 for(const [k,p] of toProcess){
+if(++cnt>120)break;
 const {x,y,z}=p,id=getBlock(x,y,z);if(id!==targetType){if(!isFluid(id))activeFluids.delete(k);continue;}
-activeFluids.delete(k);const lvl=getFluidLvl(x,y,z),maxS=id===18?7:3,other=id===18?19:18;
+activeFluids.delete(k);const lvl=getFluidLvl(x,y,z),maxS=id===18?4:2,other=id===18?19:18;
 if(lvl>0){let sup=getBlock(x,y+1,z)===id;if(!sup)for(const d of DIRS_2D)if(getBlock(x+d.dx,y,z+d.dz)===id&&getFluidLvl(x+d.dx,y,z+d.dz)===lvl-1){sup=true;break;}if(!sup){setBlockRaw(x,y,z,0,0);markChunkDirtyAt(x,z);scheduleNeighborsFluid(x,y,z);if(id===19){lightDirty=true;lx=x;lz=z;}continue;}}
-if(y-1>MIN_Y){const bId=getBlock(x,y-1,z);if(bId===other){setBlockRaw(x,y-1,z,23,0);markChunkDirtyAt(x,z);lightDirty=true;lx=x;lz=z;continue;}if(bId===0||isTorch(bId)){setBlockRaw(x,y-1,z,id,1);markChunkDirtyAt(x,z);scheduleNeighborsFluid(x,y-1,z);if(id===19||isTorch(bId)){lightDirty=true;lx=x;lz=z;}continue;}if(bId===id)continue;}
-if(lvl<maxS)for(const d of DIRS_2D){const nx=x+d.dx,nz=z+d.dz,nid=getBlock(nx,y,nz);if(nid===other){setBlockRaw(nx,y,nz,23,0);markChunkDirtyAt(nx,nz);lightDirty=true;lx=nx;lz=nz;}else if(nid===0||isTorch(nid)){setBlockRaw(nx,y,nz,id,lvl+1);markChunkDirtyAt(nx,nz);scheduleNeighborsFluid(nx,y,nz);if(id===19||isTorch(nid)){lightDirty=true;lx=nx;lz=nz;}}}
+if(y-1>MIN_Y){const bId=getBlock(x,y-1,z);if(bId===other){setBlockRaw(x,y-1,z,23,0);markChunkDirtyAt(x,z);lightDirty=true;lx=x;lz=z;continue;}if(bId===0||isTorch(bId)||isPlant(bId)){const below2=getBlock(x,y-2,z);const nextLvl=(below2===0||isTorch(below2)||isPlant(below2)||below2===id)?0:1;setBlockRaw(x,y-1,z,id,nextLvl);markChunkDirtyAt(x,z);scheduleNeighborsFluid(x,y-1,z);if(id===19||isTorch(bId)){lightDirty=true;lx=x;lz=z;}continue;}if(bId===id)continue;}
+if(lvl>0&&lvl<maxS)for(const d of DIRS_2D){const nx=x+d.dx,nz=z+d.dz,nid=getBlock(nx,y,nz);if(nid===other){setBlockRaw(nx,y,nz,23,0);markChunkDirtyAt(nx,nz);lightDirty=true;lx=nx;lz=nz;}else if(nid===0||isTorch(nid)||isPlant(nid)){setBlockRaw(nx,y,nz,id,lvl+1);markChunkDirtyAt(nx,nz);scheduleNeighborsFluid(nx,y,nz);if(id===19||isTorch(nid)){lightDirty=true;lx=nx;lz=nz;}}}
+if(lvl===0)for(const d of DIRS_2D){const nx=x+d.dx,nz=z+d.dz,nid=getBlock(nx,y,nz);if(nid===other){setBlockRaw(nx,y,nz,23,0);markChunkDirtyAt(nx,nz);lightDirty=true;lx=nx;lz=nz;}else if(nid===0||isTorch(nid)||isPlant(nid)){setBlockRaw(nx,y,nz,id,1);markChunkDirtyAt(nx,nz);scheduleNeighborsFluid(nx,y,nz);if(id===19||isTorch(nid)){lightDirty=true;lx=nx;lz=nz;}}}
 }
-if(lightDirty){updateLightsArea(lx,lz,14);markLightRadiusDirty(lx,lz);}
+if(lightDirty){updateLightsArea(lx,lz,10);markLightRadiusDirty(lx,lz);}
 }
-
 const handAnchor=new THREE.Group();handAnchor.position.set(0.36,-0.32,-0.52);camera.add(handAnchor);let swingProg=0,bobTime=0,handMatList=[];
 function updateHandModel(id){
 while(handAnchor.children.length)handAnchor.remove(handAnchor.children.at(0));handMatList=[];
@@ -532,7 +533,7 @@ function renderFullmap(){if(!mapOpen)return;fullCvs.width=fullCvs.clientWidth;fu
 const controls=new PointerLockControls(camera,document.body),consoleBox=document.getElementById('console-box'),consoleOut=document.getElementById('console-output'),consoleInput=document.getElementById('console-input');
 let consoleOpen=false,flyMode=false,noclipMode=false,infDist=false,velocityY=0,canJump=false,lastPcx=99999,lastPcz=99999;
 
-let touchMode=('ontouchstart' in window)||navigator.maxTouchPoints>0;if(touchMode){renderDist=3;mouseSens=0.6;document.getElementById('opt-dist').value=3;document.getElementById('val-dist').textContent='3';document.getElementById('opt-sens').value=0.6;document.getElementById('val-sens').textContent='0.6';if(controls.disconnect)controls.disconnect();}function setGameHUDVisible(v){['crosshair','minimap-box','top-info','hud'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=v?(id==='hud'?'flex':'block'):'none';});const tui=document.getElementById('touch-ui');if(tui)tui.style.display=(v&&touchMode)?'block':'none';}
+let touchMode=('ontouchstart' in window)||navigator.maxTouchPoints>0;if(touchMode){renderDist=3;mouseSens=0.45;document.getElementById('opt-dist').value=3;document.getElementById('val-dist').textContent='3';document.getElementById('opt-sens').value=0.45;document.getElementById('val-sens').textContent='0.45';if(controls.disconnect)controls.disconnect();}function setGameHUDVisible(v){['crosshair','minimap-box','top-info','hud'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=v?(id==='hud'?'flex':'block'):'none';});const tui=document.getElementById('touch-ui');if(tui)tui.style.display=(v&&touchMode)?'block':'none';}
 setGameHUDVisible(false);
 const screens=['scr-main','scr-worlds','scr-create','scr-settings','scr-credits','scr-pause'];
 function showScreen(id){screens.forEach(s=>{const el=document.getElementById(s);if(el)el.style.display=(s===id?'flex':'none');});}
@@ -643,7 +644,7 @@ if(e.button===0){
 playSound('break',hit.id);setBlockRaw(hit.x,hit.y,hit.z,0,0);
 [{tx:hit.x,ty:hit.y+1,tz:hit.z,t:13},{tx:hit.x,ty:hit.y,tz:hit.z+1,t:14},{tx:hit.x,ty:hit.y,tz:hit.z-1,t:15},{tx:hit.x+1,ty:hit.y,tz:hit.z,t:16},{tx:hit.x-1,ty:hit.y,tz:hit.z,t:17}].forEach(c=>{if(getBlock(c.tx,c.ty,c.tz)===c.t)setBlockRaw(c.tx,c.ty,c.tz,0,0);});
 if(isPlant(getBlock(hit.x,hit.y+1,hit.z)))setBlockRaw(hit.x,hit.y+1,hit.z,0,0);
-scheduleNeighborsFluid(hit.x,hit.y,hit.z);updateLightsArea(hit.x,hit.z,16);markLightRadiusDirty(hit.x,hit.z);
+scheduleNeighborsFluid(hit.x,hit.y,hit.z);updateLightsArea(hit.x,hit.z,10);markLightRadiusDirty(hit.x,hit.z);
 const cx0=Math.floor(hit.x/16),cz0=Math.floor(hit.z/16);buildChunk(cx0,cz0);if(mod16(hit.x)===0)buildChunk(cx0-1,cz0);if(mod16(hit.x)===15)buildChunk(cx0+1,cz0);if(mod16(hit.z)===0)buildChunk(cx0,cz0-1);if(mod16(hit.z)===15)buildChunk(cx0,cz0+1);
 updateMapTile(cx0,cz0);
 }else if(e.button===2){
@@ -657,7 +658,7 @@ if(isSolid(pid)&&px+1>camera.position.x-0.3&&px<camera.position.x+0.3&&py+1>came
 if(pid===13){if(hit.ny===-1||!isSolid(hit.id))return;pid=hit.ny===1?13:(hit.nz===1?14:(hit.nz===-1?15:(hit.nx===1?16:17)));}
 playSound('place',pid);setBlockRaw(px,py,pz,pid,0);
 if(isFluid(pid))scheduleFluid(px,py,pz);else scheduleNeighborsFluid(px,py,pz);
-if(!isFluid(pid)||pid===19){updateLightsArea(px,pz,16);markLightRadiusDirty(px,pz);}
+if(!isFluid(pid)||pid===19){updateLightsArea(px,pz,10);markLightRadiusDirty(px,pz);}
 const cx0=Math.floor(px/16),cz0=Math.floor(pz/16);buildChunk(cx0,cz0);if(mod16(px)===0)buildChunk(cx0-1,cz0);if(mod16(px)===15)buildChunk(cx0+1,cz0);if(mod16(pz)===0)buildChunk(cx0,cz0-1);if(mod16(pz)===15)buildChunk(cx0,cz0+1);
 updateMapTile(cx0,cz0);
 }
@@ -697,7 +698,7 @@ if(btn===0){
 playSound('break',hit.id);setBlockRaw(hit.x,hit.y,hit.z,0,0);
 [{tx:hit.x,ty:hit.y+1,tz:hit.z,t:13},{tx:hit.x,ty:hit.y,tz:hit.z+1,t:14},{tx:hit.x,ty:hit.y,tz:hit.z-1,t:15},{tx:hit.x+1,ty:hit.y,tz:hit.z,t:16},{tx:hit.x-1,ty:hit.y,tz:hit.z,t:17}].forEach(c=>{if(getBlock(c.tx,c.ty,c.tz)===c.t)setBlockRaw(c.tx,c.ty,c.tz,0,0);});
 if(isPlant(getBlock(hit.x,hit.y+1,hit.z)))setBlockRaw(hit.x,hit.y+1,hit.z,0,0);
-scheduleNeighborsFluid(hit.x,hit.y,hit.z);updateLightsArea(hit.x,hit.z,16);markLightRadiusDirty(hit.x,hit.z);
+scheduleNeighborsFluid(hit.x,hit.y,hit.z);updateLightsArea(hit.x,hit.z,10);markLightRadiusDirty(hit.x,hit.z);
 const cx0=Math.floor(hit.x/16),cz0=Math.floor(hit.z/16);buildChunk(cx0,cz0);if(mod16(hit.x)===0)buildChunk(cx0-1,cz0);if(mod16(hit.x)===15)buildChunk(cx0+1,cz0);if(mod16(hit.z)===0)buildChunk(cx0,cz0-1);if(mod16(hit.z)===15)buildChunk(cx0,cz0+1);
 updateMapTile(cx0,cz0);
 }else if(btn===2){
@@ -711,23 +712,23 @@ if(isSolid(pid)&&px+1>camera.position.x-0.3&&px<camera.position.x+0.3&&py+1>came
 if(pid===13){if(hit.ny===-1||!isSolid(hit.id))return;pid=hit.ny===1?13:(hit.nz===1?14:(hit.nz===-1?15:(hit.nx===1?16:17)));}
 playSound('place',pid);setBlockRaw(px,py,pz,pid,0);
 if(isFluid(pid))scheduleFluid(px,py,pz);else scheduleNeighborsFluid(px,py,pz);
-if(!isFluid(pid)||pid===19){updateLightsArea(px,pz,16);markLightRadiusDirty(px,pz);}
+if(!isFluid(pid)||pid===19){updateLightsArea(px,pz,10);markLightRadiusDirty(px,pz);}
 const cx0=Math.floor(px/16),cz0=Math.floor(pz/16);buildChunk(cx0,cz0);if(mod16(px)===0)buildChunk(cx0-1,cz0);if(mod16(px)===15)buildChunk(cx0+1,cz0);if(mod16(pz)===0)buildChunk(cx0,cz0-1);if(mod16(pz)===15)buildChunk(cx0,cz0+1);
 updateMapTile(cx0,cz0);
 }}
 const bindHold=(id,code)=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('touchstart',(e)=>{e.preventDefault();keys.set(code,true);el.classList.add('pressed');});el.addEventListener('touchend',(e)=>{e.preventDefault();keys.set(code,false);el.classList.remove('pressed');});el.addEventListener('mousedown',()=>keys.set(code,true));el.addEventListener('mouseup',()=>keys.set(code,false));};
 bindHold('tb-up','KeyW');bindHold('tb-down','KeyS');bindHold('tb-left','KeyA');bindHold('tb-right','KeyD');bindHold('tb-jump','Space');
 const bBrk=document.getElementById('tb-break'),bPlc=document.getElementById('tb-place');
-if(bBrk){bBrk.addEventListener('touchstart',(e)=>{e.preventDefault();performHitAction(0);});bBrk.onclick=()=>performHitAction(0);}
-if(bPlc){bPlc.addEventListener('touchstart',(e)=>{e.preventDefault();performHitAction(2);});bPlc.onclick=()=>performHitAction(2);}
-const bInv=document.getElementById('tb-inv'),bMap=document.getElementById('tb-map'),bPau=document.getElementById('tb-pause');
-if(bInv){bInv.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('inv');});bInv.onclick=()=>openModal('inv');}
-if(bMap){bMap.addEventListener('touchstart',(e)=>{e.preventDefault();openModal('map');});bMap.onclick=()=>openModal('map');}
-if(bPau){bPau.addEventListener('touchstart',(e)=>{e.preventDefault();showScreen('scr-pause');});bPau.onclick=()=>showScreen('scr-pause');}
+const bindTap=(el,fn)=>{if(!el)return;let usedTouch=false;el.addEventListener('touchstart',(e)=>{e.preventDefault();usedTouch=true;fn();},{passive:false});el.onclick=()=>{if(!usedTouch)fn();};};
+bindTap(bBrk,()=>performHitAction(0));
+bindTap(bPlc,()=>performHitAction(2));
+bindTap(document.getElementById('tb-inv'),()=>openModal('inv'));
+bindTap(document.getElementById('tb-map'),()=>openModal('map'));
+bindTap(document.getElementById('tb-pause'),()=>showScreen('scr-pause'));
 if(touchMode){if(controls.disconnect)controls.disconnect();controls.enabled=false;controls.lock=()=>{};controls.connect=()=>{};}
 let lookTouchId=null,lastLookX=0,lastLookY=0;
 renderer.domElement.addEventListener('touchstart',(e)=>{if(!inGame||isAnyUI()||consoleOpen)return;for(const t of e.changedTouches)if(lookTouchId===null){lookTouchId=t.identifier;lastLookX=t.clientX;lastLookY=t.clientY;break;}},{passive:false});
-renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const nx=Math.max(-0.08,Math.min(0.08,(t.clientX-lastLookX)/window.innerWidth));const ny=Math.max(-0.08,Math.min(0.08,(t.clientY-lastLookY)/window.innerHeight));lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=nx*0.95*Math.min(1.5,mouseSens);camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-ny*0.75*Math.min(1.5,mouseSens)));}},{passive:false});
+renderer.domElement.addEventListener('touchmove',(e)=>{if(lookTouchId===null||!inGame||isAnyUI())return;for(const t of e.changedTouches)if(t.identifier===lookTouchId){e.preventDefault();const dx=Math.max(-22,Math.min(22,t.clientX-lastLookX));const dy=Math.max(-22,Math.min(22,t.clientY-lastLookY));lastLookX=t.clientX;lastLookY=t.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*0.0022*mouseSens;camera.rotation.x=Math.max(-Math.PI/2+0.02,Math.min(Math.PI/2-0.02,camera.rotation.x-dy*0.0018*mouseSens));}},{passive:false});
 const endLook=(e)=>{for(const t of e.changedTouches)if(t.identifier===lookTouchId)lookTouchId=null;};
 renderer.domElement.addEventListener('touchend',endLook);renderer.domElement.addEventListener('touchcancel',endLook);
 if((controls.isLocked||touchMode)&&!consoleOpen&&!isAnyUI()){
